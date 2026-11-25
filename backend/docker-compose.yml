@@ -29,8 +29,11 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
       APP_MEDIA_STORAGE_PATH: /app/assets
+      # Local only: also load the test accounts (admin / 123).
+      APP_SEED_SQL_PATH: file:./config/seed-data.sql,file:./config/seed-dev-users.sql
     volumes:
       - ./assets:/app/assets
+      - ./data-import:/app/data-import
     depends_on:
       db:
         condition: service_healthy

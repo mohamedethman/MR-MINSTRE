@@ -34,3 +34,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Database dumps to import (may contain personal data) ###
+/data-import/

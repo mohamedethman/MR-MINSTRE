@@ -21,6 +21,7 @@ const SKIP_FILES = [/\.test\.tsx?$/, /translations\.ts$/, /react-app-env\.d\.ts$
 const OK_LINE = [
   /\bt\(\s*["'`]/, // t("..."
   /\bar\s*:/, // ar: "..."
+  /\b\w*arabe\s*:/, // API payload field (nomarabe / titrearabe ...), paired with its *francais field
   /\bisArabic\b/,
   /language\s*===?\s*["']ar["']/,
   /language\s*!==?\s*["']fr["']/,

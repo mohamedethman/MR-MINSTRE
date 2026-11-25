@@ -1,0 +1,61 @@
+# Production stack for https://domaines.gov.mr
+#   web  : nginx + React build, proxies /api and /assets to the api container
+#   api  : Spring Boot. On start: creates/updates tables, imports the site content bundled in the image
+#          (backend/initial-data) once, copies its media, replays the seed, creates ADMIN_USERNAME
+#   db   : PostgreSQL 16 (only used when the stack runs its own database; see DEPLOY.md)
+#
+# On the server:   docker compose --env-file .env up -d
+# Build images:    docker compose --env-file .env build   (or pull them from the registry)
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-domaine}
+      POSTGRES_USER: ${DB_USER:-domaine}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    image: ${REGISTRY:-domaines}/domaines-api:${TAG:-latest}
+    build:
+      context: ../backend
+    environment:
+      SPRING_DATASOURCE_URL: ${DB_URL:-jdbc:postgresql://db:5432/domaine}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-domaine}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (32+ random characters)}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://domaines.gov.mr,https://www.domaines.gov.mr}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-https://domaines.gov.mr}
+      APP_SEED_ENABLED: "true"
+      APP_DATA_IMPORT_ENABLED: "true"
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - media-data:/app/assets          # media (images, PDF, videos) - keep and back up
+      - ./data-import:/app/data-import:ro   # put a .sql dump here to have it imported once
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: ${REGISTRY:-domaines}/domaines-web:${TAG:-latest}
+    build:
+      context: ..
+    ports:
+      - "${WEB_BIND:-127.0.0.1:8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  media-data:

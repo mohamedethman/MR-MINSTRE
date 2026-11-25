@@ -1,0 +1,4 @@
+.env
+assets/
+data-import/*
+!data-import/README.md
