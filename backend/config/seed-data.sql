@@ -1,7 +1,9 @@
 -- Seed SQL idempotent pour PostgreSQL
 -- Rejouable sans doublons grace a ON CONFLICT DO NOTHING
+-- informations / ministres: DO NOTHING so the real content (initial-data, admin edits) is never reset.
 
-BEGIN;
+-- Each statement runs on its own (no BEGIN/COMMIT): in best-effort mode one failing
+-- statement must not cancel the others.
 
 INSERT INTO public.actualites_categories (id, nomarabe, nomfrancais) VALUES
 (1, 'لقاءات', 'Rencontres'),
@@ -16,16 +18,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.informations (id, adresse, adressear, email, horaires, horairesar, logo, nomsite, nomsitear, telephone) VALUES
 (1, 'nouakchott rue 456tevragh zeina', NULL, 'contact@mre.gov.mr', 'الأثنين - الجمعة : 8:00 صباحاً - 4:00 مساءً', NULL, NULL, 'وزارة العقارات وأملاك الدولة والإصلاح العقاري', NULL, '+222 1234 5678')
-ON CONFLICT (id) DO UPDATE SET
-adresse = EXCLUDED.adresse,
-adressear = EXCLUDED.adressear,
-email = EXCLUDED.email,
-horaires = EXCLUDED.horaires,
-horairesar = EXCLUDED.horairesar,
-logo = EXCLUDED.logo,
-nomsite = EXCLUDED.nomsite,
-nomsitear = EXCLUDED.nomsitear,
-telephone = EXCLUDED.telephone;
+ON CONFLICT (id) DO NOTHING;
 
 
 INSERT INTO public.permissions (id, methode, name, role, url_pattern) VALUES
@@ -70,28 +63,9 @@ INSERT INTO public.roles (id, name) VALUES
 ON CONFLICT DO NOTHING;
 
 
-INSERT INTO public.users (id, password, username) VALUES
-(7, '$2a$10$rtQFR5j06dEp9nvbh6nrrOOOTnCz5gU0kIORB4JDrEpOc8tjF7C6K', 'admin'),
-(8, '$2a$10$WNH.PGZXXiV4NROyfLxt5Od0dfnQEaiuE2LSopkGQ5S8uOK6EGVve', 'user'),
-(9, '$2a$10$HRtFI3hpdkvDuU4RHba1te9RBf5hnXioXI0sarOiV6GCwSbMgcAJm', 'poster'),
-(10, '$2a$10$fbWPj81LY7n2Xnjd6r9Be.B0ykhjr8T9wnqTWDPTp.3lrbUYnr88O', 'author')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO public.users_roles (user_id, role_id) VALUES
-(7, 1),
-(8, 3),
-(9, 1),
-(10, 1)
-ON CONFLICT DO NOTHING;
-
 INSERT INTO public.ministres (id, image, textarabe, textfrancais, titrearabe, titrefrancais) VALUES
 (1, NULL, NULL, NULL, 'الاسم واللقب: مامودو مامادو انيانغ', 'Nom et prénom : Mamoudou Mamadou Niang')
-ON CONFLICT (id) DO UPDATE SET
-image = EXCLUDED.image,
-textarabe = EXCLUDED.textarabe,
-textfrancais = EXCLUDED.textfrancais,
-titrearabe = EXCLUDED.titrearabe,
-titrefrancais = EXCLUDED.titrefrancais;
+ON CONFLICT (id) DO NOTHING;
 
 -- Recalage des sequences pour eviter les collisions d'ID
 SELECT setval('public.actualites_categories_id_seq', COALESCE((SELECT MAX(id) FROM public.actualites_categories), 1), true);
@@ -99,7 +73,5 @@ SELECT setval('public.bibliothequecategorie_id_seq', COALESCE((SELECT MAX(id) FR
 SELECT setval('public.informations_id_seq', COALESCE((SELECT MAX(id) FROM public.informations), 1), true);
 SELECT setval('public.permissions_id_seq', COALESCE((SELECT MAX(id) FROM public.permissions), 1), true);
 SELECT setval('public.roles_id_seq', COALESCE((SELECT MAX(id) FROM public.roles), 1), true);
-SELECT setval('public.users_id_seq', COALESCE((SELECT MAX(id) FROM public.users), 1), true);
 SELECT setval('public.ministres_id_seq', COALESCE((SELECT MAX(id) FROM public.ministres), 1), true);
 
-COMMIT;

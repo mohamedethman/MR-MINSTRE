@@ -1,0 +1,11 @@
+node_modules
+build
+backend
+deploy/data-import
+deploy/assets
+.git
+.claude
+.env*
+!.env.example
+*.log
+coverage

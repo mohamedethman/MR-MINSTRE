@@ -207,6 +207,8 @@ def build_pg_dump_command() -> list[str]:
         "--data-only",
         "--inserts",
         "--column-inserts",
+        "--on-conflict-do-nothing",
+        "--exclude-table=app_data_import",
         "--no-owner",
         "--no-privileges",
         "--host",
