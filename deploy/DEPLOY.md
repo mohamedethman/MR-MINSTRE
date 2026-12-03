@@ -128,3 +128,27 @@ by the local `backend/docker-compose.yml`, from `config/seed-dev-users.sql`.
 - Rollback: set `TAG` back to the previous version and run `docker compose up -d`.
 - Backups: `docker compose exec db pg_dump -U domaine domaine > backup.sql` and the `media-data`
   volume (`docker run --rm -v deploy_media-data:/m -v $PWD:/b alpine tar czf /b/media.tgz -C /m .`).
+
+## 7. Troubleshooting: broken images, empty news list
+
+Symptom: the logo or other images show as broken, the news list says there are no news, and the
+browser console shows `ERR_CONTENT_LENGTH_MISMATCH` or `ERR_INCOMPLETE_CHUNKED_ENCODING`. Small
+files load, large ones (over ~100 KB) are cut off at a different byte on every request.
+
+Check: the received size must equal `Content-Length`, and curl must exit with 0 (18 = cut off):
+
+```sh
+curl -s -o /dev/null -w "cl=%header{content-length} got=%{size_download}\n" https://domaines.gov.mr/api/assets/<file>.png
+curl -s -o /dev/null -w "cl=%header{content-length} got=%{size_download}\n" http://127.0.0.1:8080/api/assets/<file>.png
+```
+
+Cause: an nginx proxy that cannot write the temp files it uses for large responses (`proxy_temp`
+directory not writable by its worker user, or a full disk). Its error log shows
+`open() ".../proxy_temp/..." failed (13: Permission denied)` or `No space left on device`.
+
+- If `127.0.0.1:8080` is complete but `https://domaines.gov.mr` is cut off, the host's HTTPS proxy is the
+  culprit: run `df -h`, fix the owner of its temp directory (e.g.
+  `chown -R www-data /var/lib/nginx` or `/var/cache/nginx`), or add `proxy_max_temp_file_size 0;` to its
+  `server` block, then `nginx -t && systemctl reload nginx`.
+- The `web` container's own nginx (`deploy/nginx.conf`) already sets `proxy_max_temp_file_size 0`, so it
+  never writes those temp files.
